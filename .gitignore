@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+teststand/stand_state.json
+teststand/stand_state.json.tmp
+*.egg-info/
+dist/
+build/
+teststand/.runtime/

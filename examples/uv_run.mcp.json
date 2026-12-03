@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "desktop-pilot": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "C:/tools/desktop-pilot",
+        "--extra",
+        "ocr",
+        "desktop-pilot"
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "desktop-pilot": {
+      "type": "stdio",
+      "command": "C:/tools/desktop-pilot/.venv/Scripts/desktop-pilot.exe",
+      "args": []
+    }
+  }
+}

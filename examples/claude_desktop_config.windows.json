@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "desktop-pilot": {
+      "command": "C:\\tools\\desktop-pilot\\.venv\\Scripts\\desktop-pilot.exe",
+      "args": [],
+      "env": {
+        "DESKTOP_PILOT_LOG_LEVEL": "INFO",
+        "DESKTOP_PILOT_ESTOP_HOTKEY": "ctrl+alt+end"
+      }
+    }
+  }
+}
