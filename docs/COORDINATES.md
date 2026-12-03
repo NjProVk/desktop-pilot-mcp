@@ -1,65 +1,62 @@
-# Системы координат
+# Coordinate systems
 
-## Экранные координаты
+## Screen coordinates
 
-Физические пиксели **виртуального рабочего стола**. Левый верхний угол основного монитора — `(0, 0)`.
-Мониторы левее/выше основного имеют отрицательные координаты. Между мониторами разного размера
-бывают «дыры» — точки в них отклоняются с `OUT_OF_BOUNDS`.
+Screen coordinates are physical pixels on the **virtual desktop**. The top-left corner of the primary monitor is `(0, 0)`.
+Monitors to the left of or above the primary monitor have negative coordinates. Monitors of different sizes
+can leave gaps in the desktop. Points in those gaps are rejected with `OUT_OF_BOUNDS`.
 
-* **Windows**: процесс сервера включает per-monitor DPI awareness, поэтому все API (курсор, окна,
-  UI Automation, захват) говорят в физических пикселях независимо от масштаба (125 %, 150 %, 200 %).
-  `desktop_state.monitors[i].scale_factor` — масштаб монитора (DPI/96), если нужно перевести логические
-  размеры. При перемещении окна между мониторами с разным DPI приложение может само поменять размер.
-* **Linux X11**: пиксели корневого окна; масштаб общий (`Xft.dpi`/96), отдельного масштаба мониторов в
-  X11 нет.
-* **Linux Wayland (эксперимент.)**: пиксели полного снимка рабочего стола; указатель перемещается в
-  логических единицах = пиксели / масштаб.
+* **Windows**. The server process enables per-monitor DPI awareness. All APIs for the cursor, windows,
+  UI Automation, and capture use physical pixels at any scale (125 %, 150 %, 200 %).
+  Use `desktop_state.monitors[i].scale_factor` for the monitor scale (DPI/96) when converting logical dimensions.
+  An application may resize itself when its window moves between monitors with different DPI settings.
+* **Linux X11**. Coordinates are pixels in the root window. X11 uses a single scale (`Xft.dpi`/96) across all monitors.
+* **Linux Wayland (experimental)**. Coordinates are pixels in the full desktop screenshot. Pointer movement
+  uses logical units, calculated as pixels divided by scale.
 
-## Координаты изображения
+## Image coordinates
 
-Каждый `screenshot`/`zoom` создаёт наблюдение `obs_N` и сообщает:
+Each `screenshot`/`zoom` call creates an observation `obs_N` and reports the following:
 
 ```json
-"region": {"x": 0, "y": 0, "width": 3840, "height": 2160},   // какая часть экрана снята
-"image":  {"width": 1430, "height": 804},                    // размер отправленной картинки
-"scale":  0.3724                                             // пикселей картинки на пиксель экрана
+"region": {"x": 0, "y": 0, "width": 3840, "height": 2160},   // the part of the screen captured
+"image":  {"width": 1430, "height": 804},                    // the size of the image sent
+"scale":  0.3724                                             // image pixels per screen pixel
 ```
 
-Отображение однозначное и не зависит от того, насколько ужата картинка:
+The mapping is unambiguous at any image size:
 
 ```
 screen_x = region.x + floor((image_x + 0.5) * region.width  / image.width)
 screen_y = region.y + floor((image_y + 0.5) * region.height / image.height)
 ```
 
-Пиксель изображения переводится в экранный пиксель под **центром** покрываемой им области, поэтому
-ошибка не больше половины «шага» картинки (на 4K, ужатом до 1430 px, — ≤ 1,4 px; при прогоне e2e
-фактическая ошибка — 1 px). Обратное преобразование
-`image = floor((screen - region + 0.5) * image_size / region_size)` — точная обратная функция
-(проверено тестом на всех пикселях).
+An image pixel maps to the screen pixel at the **center** of the area it covers. The error is therefore
+at most half the distance between image pixels (≤ 1.4 px on a 4K screen downscaled to 1430 px).
+The measured error in the end-to-end run was 1 px.
+`image = floor((screen - region + 0.5) * image_size / region_size)` is the exact inverse, as verified by a test covering every pixel.
 
-Почему по умолчанию 1568 px / 1,15 МП: модели Claude сами уменьшают изображения больше этого размера.
-Сервер уменьшает их заранее, чтобы картинка, которую видит модель, совпадала с той, для которой
-вычислено отображение.
+The defaults are 1568 px and 1.15 MP because Claude models downscale images above those limits.
+The server downscales images first so the model sees the same image the mapping was computed for.
 
-## Мелкие детали
+## Fine details
 
-`zoom(observation_id, x, y, width, height)` — область в пикселях исходной картинки, захватывается
-заново в полном разрешении экрана и увеличивается до 4×. Это новое наблюдение со своим отображением.
-Пример: на 4K-снимке 1430×804 кнопка 12×8 px → `zoom` 60×40 → картинка ≈ 640×430 с той же кнопкой
-крупно; клик по её центру в новой картинке попадает с точностью до экранного пикселя.
+`zoom(observation_id, x, y, width, height)` takes a region in pixels of the original image, recaptures it at full screen resolution, and enlarges it
+by up to 4×. This produces a new observation with its own mapping.
+For example, if a button is 12×8 px in a 1430×804 screenshot of a 4K screen, a 60×40 `zoom` region
+produces an image of ≈ 640×430 with a larger view of the same button. Clicking its center in the
+new image is accurate to one screen pixel.
 
-## Устаревание
+## Stale observations
 
-Наблюдение хранит z-порядок и прямоугольники окон и `layout_id` (конфигурация мониторов).
-Перед действием по `observation_id` сервер проверяет:
+An observation stores the window z-order and rectangles along with `layout_id` (the monitor configuration).
+Before acting on `observation_id`, the server checks that:
 
-* `layout_id` тот же — иначе `DISPLAY_CHANGED`;
-* окно под точкой — то же самое и не сдвинулось/не изменило размер — иначе `TARGET_CHANGED`
-  (если окно закрыто — `WINDOW_NOT_FOUND`; для снимка конкретного окна, которое перекрыли, —
-  `TARGET_OCCLUDED`).
+* `layout_id` matches the observation. Otherwise, it returns `DISPLAY_CHANGED`.
+* The same window is under the point and has kept its position and size. Otherwise, it returns `TARGET_CHANGED`
+  (`WINDOW_NOT_FOUND` if the window closed, or `TARGET_OCCLUDED` if a screenshot targeted a specific window that is now covered).
 
-Изменение **содержимого** окна (например, открылось меню внутри того же окна) сервер видит не всегда:
-если вы планируете второе действие по старому снимку после действия, которое меняет интерфейс,
-сначала посмотрите на `verification` или сделайте новый снимок. Прозрачные оверлеи (например,
-NVIDIA GeForce Overlay) распознаются пробой `WindowFromPoint` и не считаются перекрытием.
+The server may miss changes to the **contents** of a window, such as a menu opening inside it.
+If you plan to use an old screenshot for a second action after the first changed the interface, check `verification` first
+or take a new screenshot. A `WindowFromPoint` probe identifies transparent overlays such as NVIDIA GeForce Overlay
+and excludes them from occlusion checks.

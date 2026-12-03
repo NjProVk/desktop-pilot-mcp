@@ -1,18 +1,17 @@
-# Примеры подключения
+# Connection examples
 
-| Файл | Клиент |
+| File | Client |
 |---|---|
-| `claude_desktop_config.windows.json` | Claude Desktop на Windows: содержимое для `%APPDATA%\Claude\claude_desktop_config.json` |
-| `claude_desktop_config.linux.json` | Claude Desktop / любой клиент на Linux: замените путь и `DISPLAY` (на Wayland добавьте `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`) |
-| `claude_code.mcp.json` | Claude Code: положите как `.mcp.json` в корень проекта или выполните `claude mcp add desktop-pilot -- <путь к desktop-pilot.exe>` |
-| `uv_run.mcp.json` | Любой клиент, запуск через `uv run` (сам ставит зависимости; первый старт дольше) |
+| `claude_desktop_config.windows.json` | Claude Desktop on Windows. Use this as the contents of `%APPDATA%\Claude\claude_desktop_config.json`. |
+| `claude_desktop_config.linux.json` | Claude Desktop or any client on Linux. Replace the path and `DISPLAY`. On Wayland, add `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`. |
+| `claude_code.mcp.json` | Claude Code. Save as `.mcp.json` in the project root or run `claude mcp add desktop-pilot -- <path to desktop-pilot.exe>`. |
+| `uv_run.mcp.json` | Any client. Starts the server through `uv run`, which installs dependencies automatically. The first launch takes longer. |
 
-Формат `mcpServers` с `command`/`args`/`env` понимают также Cursor (`~/.cursor/mcp.json`), Windsurf,
-Cline и большинство других MCP-клиентов.
+Cursor (`~/.cursor/mcp.json`), Windsurf, Cline, and most other MCP clients also support the `mcpServers` format with `command`/`args`/`env`.
 
-Проверить подключение без клиента:
+To test the connection without a client:
 
 ```powershell
-cd mcp\desktop-pilot
+cd desktop-pilot-mcp
 uv run desktop-pilot diagnose
 ```

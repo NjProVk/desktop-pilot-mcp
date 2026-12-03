@@ -1,98 +1,98 @@
-# Что проверено и известные ограничения
+# Test coverage and known limitations
 
-## Что реально проверено
+## Tested configurations and behavior
 
-Окружение разработки: Windows 11 Pro 26200, один монитор 3840×2160 со 150 % (144 DPI), Python 3.13,
-MCP SDK 2.3.0, активная **русская** раскладка.
+Development environment: Windows 11 Pro 26200, one 3840×2160 monitor at 150 % scale (144 DPI),
+Python 3.13, MCP SDK 2.3.0, and an active **Russian** keyboard layout.
 
-**Автотесты (`uv run pytest`)** — 81 тест на подменной платформе и чистой логике:
-отображение координат (в т.ч. отрицательные начала, ужатие, увеличение, обратимость на всех пикселях),
-разбор клавиш и сочетаний, запрещённые и зарезервированные сочетания, сериализация параллельных
-действий, отпускание клавиш при ошибке/отмене/аварийной остановке/завершении, автоотпускание
-удержаний, детектор движения мыши пользователем, устаревание наблюдений (сдвиг/закрытие/перекрытие
-окна, смена мониторов), фокус перед вводом, `SECURE_DESKTOP`/`PERMISSION_DENIED`, подтверждение ввода
-чтением поля, восстановление буфера, `wait_for` и тайм-аут, UI-действия, MCP-слой (схемы, строгие
-аргументы, машинно-читаемые ошибки, валидация последовательности до выполнения, отмена запроса
-клиентом), логика Linux (keysym, группы XKB, план набора текста, таблицы клавиш, разбор tesseract TSV,
-выбор сессии). На Windows 1 тест (импорт X11-модуля) пропускается, если не установлен python-xlib.
+**Automated tests (`uv run pytest`)** cover 81 cases using a mock platform or testing logic in isolation.
+They cover coordinate mapping (including negative origins, downscaling, zoom, and invertibility for every pixel),
+parsing keys and shortcuts, blocked and reserved shortcuts, serializing concurrent actions, releasing keys
+on errors, cancellation, emergency stop, and shutdown, automatic release of held inputs, detection of user
+mouse movement, stale observations (window movement, closure, or occlusion, or changes to monitors),
+focus before input, `SECURE_DESKTOP`/`PERMISSION_DENIED`, verification by reading a field, clipboard restoration, `wait_for` and timeouts,
+UI actions, and the MCP layer (schemas, strict arguments, machine-readable errors, validating a sequence
+before execution, and client cancellation). Linux logic tests cover keysyms, XKB groups, typing plans,
+key tables, tesseract TSV parsing, and session selection. On Windows, 1 test that imports the X11 module
+is skipped if python-xlib is missing.
 
-**Реальный рабочий стол Windows (`scripts/e2e_check.py`)** — 18/18 сценариев через настоящий stdio
-MCP-клиент: запуск стенда через `launch`; активация окна; точность клика по координатам картинки —
-промах 1 px и для снимка окна (масштаб 0,83), и для ужатого 4K-монитора (0,37); кнопка + проверка +
-`wait_for(screen_changed)`; кириллица/Unicode с переносами и табуляцией; `ctrl+shift+k` и Home;
-удержание Shift между вызовами; вставка через буфер с восстановлением; прокрутка списка;
-перетаскивание в зону; отказ `TARGET_CHANGED` после перемещения окна (клика не было); отмена ввода
-на середине (никаких зажатых клавиш, проверено `GetAsyncKeyState`); **аварийный хоткей Ctrl+Alt+End**
-во время ввода (прерывание, блокировка ввода, разрешённые снимки, повторное нажатие снимает);
-закрытие окна и отказ по устаревшему наблюдению/id; тайм-аут; Калькулятор через UI Automation
-(клик по элементу, invoke, чтение результата «15», 34 метки set-of-marks); WinForms: ввод
-**подтверждён чтением поля** через UIA, toggle, set_value, invoke и клик по элементу.
+**Real Windows desktop (`scripts/e2e_check.py`)** passed 18/18 scenarios through a real stdio MCP client.
+The scenarios covered launching the test application through `launch`, activating a window, and clicking
+from image coordinates with a 1 px error both on a window screenshot (scale 0.83) and on a
+downscaled 4K monitor image (0.37). They also covered clicking a button, verifying the result, and `wait_for(screen_changed)`,
+Cyrillic/Unicode with line breaks and tabs, `ctrl+shift+k` and Home, holding Shift across calls, clipboard paste
+and restore, scrolling a list, dragging into a drop zone, rejecting a click with `TARGET_CHANGED` after a window
+moved (no click was sent), and canceling input midway (all keys released, as checked with `GetAsyncKeyState`).
+Pressing the **Ctrl+Alt+End emergency stop hotkey** during input interrupted the action and blocked
+input while screenshots remained available. Pressing it again unblocked input. Other tests covered
+closing a window and rejecting a stale observation or ID, a timeout, Calculator through UI Automation
+(clicking an element, invoke, reading the result “15”, and 34 set-of-marks labels), and WinForms
+(input **verified by reading the field** through UIA, toggle, set_value, invoke, and clicking an element).
 
-Замеры (4K, 150 %): `desktop_state` ≈ 1 мс, `screenshot` 4K→1430×804 PNG ≈ 150 мс (JPEG ≈ 100 мс),
-`zoom` ≈ 50 мс, `ui_elements` окна ≈ 40 мс, снимок с `marks` ≈ 200 мс, с OCR ≈ 420 мс. Клик с проверкой
-добавляет ожидание стабилизации интерфейса (обычно 0,2–0,6 с, максимум `settle_timeout_ms`).
+Timings on 4K at 150 % scale: `desktop_state` ≈ 1 ms, `screenshot` at 4K→1430×804 ≈ 150 ms for PNG (≈ 100 ms for JPEG),
+`zoom` ≈ 50 ms, `ui_elements` for a window ≈ 40 ms, ≈ 200 ms for a screenshot with `marks`, and ≈ 420 ms with OCR.
+A verified click waits for the interface to settle (usually 0.2–0.6 s, up to `settle_timeout_ms`).
 
-## Не проверено на реальной системе
+## Untested on a real system
 
-* **Linux вообще не запускался на реальном Manjaro** (в среде разработки был только Windows).
-  X11-бэкенд написан по API python-xlib (имена и сигнатуры сверены автоматически), логика раскладок
-  покрыта тестами, но реальный ввод/захват/EWMH/AT-SPI нужно проверить: `uv run desktop-pilot diagnose`,
-  затем `uv run python scripts/e2e_check.py` в X11-сессии (нужен `tk`).
-* **Wayland** — экспериментальный бэкенд, не проверен вообще.
-* Несколько мониторов с разным DPI и отрицательными координатами проверены только тестами на подменной
-  платформе (физически был один монитор).
+* **Linux was never run on a real Manjaro system**. The development environment only had Windows.
+  The X11 backend uses python-xlib (names and signatures were checked automatically), and keyboard layout
+  logic has test coverage. Input, capture, EWMH, and AT-SPI still need real-system testing. Run `uv run desktop-pilot diagnose`,
+  then `uv run python scripts/e2e_check.py` in an X11 session. You need `tk`.
+* **Wayland** support is experimental and untested.
+* Multiple monitors with different DPI values and negative coordinates were tested only on a mock
+  platform. The physical setup had one monitor.
 
-## Ограничения Windows
+## Windows limitations
 
-* **UIPI**: окна, запущенные от администратора, не принимают ввод от неповышенного сервера →
-  `PERMISSION_DENIED`. Запускать сервер с правами администратора можно, но это повышает риск; сервер
-  ничего не обходит.
-* **Защищённый рабочий стол** (UAC, экран блокировки, Ctrl+Alt+Del) недоступен ни для снимков, ни для
-  ввода → `SECURE_DESKTOP`. Ctrl+Alt+Del эмулировать нельзя.
-* DRM-контент (видео в браузере и т. п.) может сниматься чёрным.
-* `press_keys` отправляет клавиши (VK-коды). Нативные приложения распознают сочетания по коду клавиши
-  при любой раскладке, но приложения на **Tk** (и некоторые другие) сопоставляют `Ctrl+V`/`Ctrl+K` по
-  символу текущей раскладки — при русской раскладке такие сочетания у них не срабатывают. Для вставки
-  в них используйте `paste_keys: "shift+insert"`.
-* Unicode-ввод (`KEYEVENTF_UNICODE`) не работает в редких программах, читающих только скан-коды
-  (некоторые игры, удалённые рабочие столы); тогда используйте `method: "paste"`.
-* Если сервер убит принудительно (TerminateProcess) в момент удержания клавиши через `hold_input`,
-  ОС не отпустит её сама — нажмите эту клавишу физически. Обычные сочетания отправляются одним атомарным
-  пакетом и зависнуть не могут.
-* UI Automation: некоторые приложения (игры, нестандартные UI, Tk) дают пустое дерево — работайте по
-  снимкам. Chromium/Electron дают полное дерево только при включённой доступности (часто включается
-  автоматически при обращении UIA).
-* Вызов `invoke`, открывающий модальный диалог, может не вернуться из UIA — сервер отвечает
-  `returned: false` через `uia_timeout_ms` и продолжает работать.
-* Хоткей Ctrl+Alt+End не сработает, если его уже занял другой процесс (`desktop_state.safety.hotkey_status`);
-  смените его через `DESKTOP_PILOT_ESTOP_HOTKEY`.
+* **UIPI**. Windows running with administrator privileges reject input from a non-elevated server
+  with `PERMISSION_DENIED`. You can run the server as an administrator, which increases risk. OS access controls still apply.
+* The **secure desktop** (UAC, lock screen, Ctrl+Alt+Del) blocks screenshots and input with `SECURE_DESKTOP`.
+  Windows prevents simulation of Ctrl+Alt+Del.
+* DRM-protected content, such as video in a browser, may appear black in captures.
+* `press_keys` sends keys as virtual-key (VK) codes. Native applications recognize shortcuts by key code
+  in any layout. **Tk** and some other applications match `Ctrl+V`/`Ctrl+K` by the character in the current layout,
+  so those shortcuts fail with the Russian layout. Use `paste_keys: "shift+insert"` to paste in those applications.
+* Unicode input (`KEYEVENTF_UNICODE`) fails in the few applications that read only scan codes, such as some games
+  and remote desktops. Use `method: "paste"` in those applications.
+* If the server is forcibly killed (TerminateProcess) while `hold_input` is holding a key, the OS leaves
+  that key pressed. Press the physical key to release it. Ordinary shortcuts are sent in one atomic
+  batch, which prevents stuck keys.
+* Some applications, such as games, custom UIs, and Tk, expose an empty UI Automation tree. Use
+  screenshots for these applications. Chromium and Electron expose a full tree when accessibility
+  is enabled, often automatically when UIA queries it.
+* A `invoke` call that opens a modal dialog may fail to return from UIA. The server returns
+  `returned: false` after `uia_timeout_ms` and keeps running.
+* Ctrl+Alt+End is unavailable if another process already registered it (`desktop_state.safety.hotkey_status`).
+  Change the hotkey with `DESKTOP_PILOT_ESTOP_HOTKEY`.
 
-## Ограничения Linux
+## Linux limitations
 
-* **X11** (Xfce, Plasma X11, i3 и т. п.) — основной путь: захват через `mss`, ввод через XTest, окна
-  через EWMH, хоткей через XGrabKey. Масштаб в X11 общий. Текст любого письма набирается временным
-  переназначением свободной клавиши (как в `xdotool`); при смене раскладки во время ввода возможны
-  сбои. Вставка: `xclip` или `xsel`, сохраняется только текстовое содержимое буфера.
-* **AT-SPI** требует `at-spi2-core` и `python-gobject` и venv с `--system-site-packages`. Qt-приложениям
-  иногда нужно `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`, Chromium/Electron — `--force-renderer-accessibility`.
-* **Wayland** по своей модели безопасности запрещает чужие снимки, ввод и список окон. Экспериментальный
-  бэкенд использует внешние утилиты: снимки — `grim`/`spectacle`/`gnome-screenshot` (каждый снимок —
-  отдельный процесс, 0,3–1 с; GNOME может спрашивать разрешение); ввод — `ydotool` (нужен `ydotoold` и
-  доступ к `/dev/uinput`; абсолютные координаты чувствительны к ускорению указателя — включите
-  «плоский» профиль); Unicode-текст — `wtype` (wlroots), иначе автоматически через буфер (`wl-copy`);
-  список окон — только KDE с `kdotool` (без z-порядка), на GNOME недоступен; положение курсора известно
-  только на Hyprland, поэтому детектор движения мыши пользователем на Wayland не работает; глобальный
-  хоткей недоступен — назначьте в настройках DE сочетание на `pkill -USR1 -f desktop_pilot`.
-  AT-SPI на Wayland часто отдаёт координаты относительно окна. **Рекомендация: для полноценной работы
-  войдите в X11-сессию** (в Manjaro KDE — «Plasma (X11)»).
+* **X11** (Xfce, Plasma X11, i3, and others) is the primary Linux backend. It captures through `mss`,
+  sends input through XTest, manages windows through EWMH, and registers the hotkey through XGrabKey.
+  X11 uses a shared scale. It types characters in any script by temporarily remapping an unused key
+  (as in `xdotool`). Changing layouts mid-entry can cause failures. Pasting uses `xclip` or `xsel`
+  and preserves only the text contents of the clipboard.
+* **AT-SPI** requires `at-spi2-core` and `python-gobject` and a venv with `--system-site-packages`. Some Qt applications need `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`.
+  Chromium and Electron may need `--force-renderer-accessibility`.
+* **Wayland** restricts other applications' screen capture, input, and window enumeration by design.
+  The experimental backend uses external utilities. Capture uses `grim`/`spectacle`/`gnome-screenshot` (each capture runs
+  in a separate process and takes 0.3–1 s, and GNOME may ask for permission). Input uses `ydotool`
+  (requires `ydotoold` and access to `/dev/uinput`). Pointer acceleration affects absolute coordinates, so enable
+  the flat profile. Unicode text uses `wtype` on wlroots and falls back to clipboard paste (`wl-copy`).
+  Window enumeration is available only on KDE with `kdotool` (without z-order) and is unavailable on GNOME.
+  Cursor position is available only on Hyprland, and detection of user mouse movement is unavailable on
+  Wayland. To set up a hotkey, assign a desktop environment shortcut to `pkill -USR1 -f desktop_pilot`.
+  AT-SPI often returns window-relative coordinates on Wayland. **For full functionality, log in to
+  an X11 session** (“Plasma (X11)” on Manjaro KDE).
 
-## Общие
+## General limitations
 
-* Проверка `changed` — это наблюдаемое изменение, а не доказательство правильности: модель должна
-  посмотреть, что изменилось (bbox, окна, новый снимок). `confirmed` выдаётся только при конкретной
-  семантической проверке.
-* Мигающий курсор и анимации в окне могут дать `changed` с крошечной долей (`changed_fraction`);
-  смотрите на долю и `changed_bbox`.
-* Сервер защищает от устаревших координат на уровне окон (сдвиг, перекрытие, закрытие), но не видит
-  каждое изменение *внутри* окна — после действий, меняющих интерфейс, нужен новый снимок.
-* Наблюдения и id элементов живут только в памяти процесса и пропадают при перезапуске сервера.
+* A verification status of `changed` indicates an observable change. The model still needs to inspect what
+  changed using the bounding box, window information, or a new screenshot. `confirmed` requires a specific
+  semantic check.
+* A blinking cursor or window animation can produce `changed` with a tiny change fraction (`changed_fraction`).
+  Check the fraction and `changed_bbox`.
+* The server guards against stale coordinates when windows move, become obscured, or close. It can miss
+  changes *inside* a window. Take a fresh screenshot after an action that changes the interface.
+* Observations and element IDs live only in process memory and disappear when the server restarts.
