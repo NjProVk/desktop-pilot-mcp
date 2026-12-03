@@ -22,8 +22,8 @@ def _env(name: str, default: Any, cast: type) -> Any:
 @dataclass
 class Settings:
     # --- observation -------------------------------------------------------------------------
-    #: Default limits for images sent to the model. 1568 px / 1.15 MP matches what Claude
-    #: models ingest without further client-side resizing, so our coordinate mapping stays exact.
+    #: Default limits for images sent to the model. 1568 px / 1.15 MP is what common vision
+    #: models take in without resizing on their side, so our coordinate mapping stays exact.
     max_image_edge: int = 1568
     max_image_pixels: int = 1_150_000
     image_format: str = "auto"  # auto | png | jpeg
