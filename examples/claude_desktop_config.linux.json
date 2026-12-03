@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "desktop-pilot": {
-      "command": "/home/USER/AI_tools_updates/mcp/desktop-pilot/.venv/bin/desktop-pilot",
+      "command": "/home/USER/desktop-pilot-mcp/.venv/bin/desktop-pilot",
       "args": [],
       "env": {
         "DISPLAY": ":0",
