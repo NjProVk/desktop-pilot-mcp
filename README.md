@@ -109,12 +109,27 @@ the graphical session or set those variables in `env`.
 ## Safety and user control
 
 * **Emergency stop — `Ctrl+Alt+End`** (configurable). Immediately interrupts the current action and sequence,
-  releases all keys and buttons, and **blocks** further input with an audible signal. Observation
-  remains available. Only the user can unblock input by pressing the hotkey again. On Linux,
+  releases all keys and buttons, and **blocks** further input with an audible signal. Screenshots, UI elements
+  and OCR are blocked as well, because the user has taken over: only `desktop_state` answers, to report the stop,
+  and it lists no windows. Only the user can unblock it by pressing the hotkey again. On Linux,
   `pkill -USR1 -f desktop_pilot` also works. You can assign it to a global shortcut in KDE or GNOME settings.
   On Wayland, this is the only hotkey option.
 * **Mouse takeover**. If the user moves the mouse during a multistep action such as text entry,
-  a drag, or a sequence, the action stops with `USER_INTERRUPTED`.
+  a drag, key repeats, or a sequence, the action stops with `USER_INTERRUPTED`.
+* **Focus check**. Before each chunk of typed text and each key press, the server checks that the target window
+  (or a dialog it opened, such as Save As) is still in front. If another program's window came to the front,
+  the rest of the input is not sent and the action fails with `FOCUS_LOST`; the error says how much went out.
+  In a terminal, every typed line would otherwise run as a command.
+* **Protected programs**. Windows of the processes listed in `DESKTOP_PILOT_PROTECTED_PIDS`, and the server's
+  own, are never clicked, typed into, moved or closed (`PERMISSION_DENIED`). A client passes its own process
+  so that the model cannot approve its own requests or change the client's settings. Screenshots still show
+  those windows.
+* **Program lookup**. `launch` looks a bare program name (`notepad`) up in the absolute `PATH` folders only:
+  never in the current folder, a relative `PATH` entry, or a folder inside the project (the current folder
+  and `MCP_FILES_BASE_DIR`), where a cloned repository could plant a `notepad.bat`. A path written out is
+  taken as given. Launched programs get the user's own environment: the variables set only for the server
+  (`PYTHONPATH`, `PYTHONNOUSERSITE`, and a client's `AGENT_SIM_*` settings) are removed, and on Windows the
+  user's default variables that the client left out (`ProgramFiles`, `ComSpec`...) are restored.
 * **Client cancellation** (MCP `notifications/cancelled`, or Stop/Esc in the client) interrupts the action at
   the next checkpoint and releases all pressed keys.
 * **Input release**. Shortcuts are sent in one atomic batch. Inputs pressed within an action are
@@ -148,6 +163,7 @@ the graphical session or set those variables in `env`.
 | `DESKTOP_PILOT_LOG_LEVEL` / `_LOG_FILE` | `INFO` / — | Diagnostics (stderr/file only, with no user data) |
 | `DESKTOP_PILOT_DEBUG_SAVE_DIR` | — | Directory for debug screenshots (disabled by default) |
 | `DESKTOP_PILOT_LINUX_BACKEND` | Auto | Force `x11` or `wayland` |
+| `DESKTOP_PILOT_PROTECTED_PIDS` | — | Process IDs (comma-separated) whose windows are never operated |
 
 ## Tests
 

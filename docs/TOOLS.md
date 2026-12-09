@@ -27,7 +27,8 @@ Any images follow that block. Unknown arguments are rejected with `INVALID_ARGUM
 | `ELEMENT_NOT_FOUND` / `ELEMENT_STALE` | UI element is unknown or has disappeared | Call `ui_elements` again or use coordinates |
 | `ACTION_NOT_SUPPORTED` | Element does not support the action | Check the element's `actions` or click it |
 | `FOCUS_FAILED` | Windows denied focus to the window | Click inside the window or ask the user |
-| `PERMISSION_DENIED` | Window is elevated (UIPI) | Respect the access restriction and ask the user |
+| `FOCUS_LOST` | Another window came to the front during input; the rest was not sent (`typed_chars` / `presses_sent` say how much was) | Take a screenshot and ask the user |
+| `PERMISSION_DENIED` | Window is elevated (UIPI) or belongs to a protected program | Respect the access restriction and ask the user |
 | `SECURE_DESKTOP` | UAC, lock screen, or Ctrl+Alt+Del | Ask the user to act directly |
 | `TIMEOUT` | `wait_for` timed out or the application failed to respond | Check the screen |
 | `CANCELLED` | Client canceled the action | Take a new observation |
@@ -54,6 +55,7 @@ whether the element is obscured, and warns if another element is under its cente
 Returns monitors (bounds, work area, DPI, and scale), the virtual desktop, `layout_id`, the cursor, the active
 window, windows in z-order (`id`, `title`, `process`, `state`, `rect`, `kind`, `monitor`, and flags `elevated`, `responding=false`,
 `click_through`), safety status (emergency stop, hotkey, and held keys), and platform capabilities.
+While the emergency stop is active, it is the only tool that answers, and it lists no windows.
 Filters include `title_contains`, `process`, `include_minimized`, and `max_windows`.
 
 ### `screenshot`
@@ -164,6 +166,9 @@ it appears in `new_windows`. Unsaved data can be lost. Ask the user before closi
 ### `launch`
 `target` can be a program name on PATH (`notepad`, `calc`), a path to an executable or script (with `args`
 and `cwd`), a file or folder (opened with the default application), or a URL/URI (`https://…`, `ms-settings:`).
+A bare name is looked up only in absolute PATH folders outside the project (the current folder and
+`MCP_FILES_BASE_DIR`); on Windows, a program of that name in the project is refused with `LAUNCH_FAILED`
+instead of being run. Give the full path to run a program from the project.
 The tool waits for a new window (`wait_for_window`, `timeout_ms`) and returns it. If the program reuses an open window,
 the result reports this in `verification`.
 

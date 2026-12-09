@@ -24,7 +24,7 @@ Cyrillic/Unicode with line breaks and tabs, `ctrl+shift+k` and Home, holding Shi
 and restore, scrolling a list, dragging into a drop zone, rejecting a click with `TARGET_CHANGED` after a window
 moved (no click was sent), and canceling input midway (all keys released, as checked with `GetAsyncKeyState`).
 Pressing the **Ctrl+Alt+End emergency stop hotkey** during input interrupted the action and blocked
-input while screenshots remained available. Pressing it again unblocked input. Other tests covered
+input (since 0.2.0 it blocks screenshots as well). Pressing it again unblocked input. Other tests covered
 closing a window and rejecting a stale observation or ID, a timeout, Calculator through UI Automation
 (clicking an element, invoke, reading the result “15”, and 34 set-of-marks labels), and WinForms
 (input **verified by reading the field** through UIA, toggle, set_value, invoke, and clicking an element).

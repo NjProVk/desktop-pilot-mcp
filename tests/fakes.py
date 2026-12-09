@@ -89,6 +89,10 @@ class FakeWindows(WindowBackend):
         self.windows: list[WindowInfo] = []
         self.fg: str | None = None
         self.activate_ok = True
+        self.owners: dict[int, int] = {}  # dialog handle -> handle of the window that opened it
+
+    def same_task(self, handle: Any, original: Any) -> bool:
+        return self.owners.get(handle, handle) == self.owners.get(original, original)
 
     def add(self, wid: str, title: str, rect: Rect, **kw: Any) -> WindowInfo:
         w = WindowInfo(id=wid, handle=int(wid.split(":")[1], 0), title=title, rect=rect, pid=kw.pop("pid", 42),

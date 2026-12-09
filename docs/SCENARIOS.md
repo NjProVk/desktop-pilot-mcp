@@ -105,4 +105,11 @@ type_text {...}
 → error USER_INTERRUPTED (the user moved the mouse)  or  EMERGENCY_STOP (Ctrl+Alt+End was pressed)
 ```
 
-The model should stop and ask the user. After `EMERGENCY_STOP`, input stays blocked until the user presses the hotkey again. Screenshots remain available.
+The model should stop and ask the user. After `EMERGENCY_STOP`, input and screenshots stay blocked until the user presses the hotkey again; `desktop_state` reports the stop.
+
+```
+type_text {...}
+→ error FOCUS_LOST (another program's window came to the front; details.typed_chars says how much was typed)
+```
+
+The rest of the text was not sent. Take a screenshot and ask the user before typing again.

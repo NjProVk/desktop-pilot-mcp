@@ -93,8 +93,11 @@ async def test_emergency_stop_cancels_releases_and_latches(desk, platform):
     with pytest.raises(DesktopError) as e2:
         await desk.ctl.run(lambda tok: None, exclusive=True)
     assert e2.value.code == ErrorCode.EMERGENCY_STOP
-    # ... observation still works
-    assert await desk.ctl.run(lambda tok: "look", exclusive=False) == "look"
+    # ... and so is reading the screen: the user has taken over (only the state report runs)
+    with pytest.raises(DesktopError) as e3:
+        await desk.ctl.run(lambda tok: "look", exclusive=False)
+    assert e3.value.code == ErrorCode.EMERGENCY_STOP
+    assert await desk.ctl.run(lambda tok: "state", exclusive=False, during_stop=True) == "state"
     # the agent cannot resume by itself
     assert desk.ctl.emergency_stop("agent") is True
     # the user's second press resumes
